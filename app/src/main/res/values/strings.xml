@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">AI HOT</string>
+    <string name="tab_daily">日报</string>
+    <string name="tab_selected">精选</string>
+    <string name="tab_follow">关注</string>
+    <string name="tab_mine">我的</string>
+    <string name="placeholder_suffix">即将上线</string>
+</resources>

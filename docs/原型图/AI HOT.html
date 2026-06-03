@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI HOT — Material 3 原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: 'Roboto', 'Noto Sans SC', system-ui, sans-serif;
+    background: #2b2f33;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .material-symbols-rounded {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal; font-style: normal;
+    display: inline-block; white-space: nowrap; direction: ltr;
+  }
+  #stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  button { font-family: inherit; }
+
+  /* interaction states */
+  .aih-pressable { transition: transform .12s ease, background .15s ease; }
+  .aih-pressable:active { transform: scale(0.98); }
+  .aih-iconbtn { transition: background .15s ease; }
+  .aih-iconbtn:hover { background: rgba(128,128,128,0.12) !important; }
+  .aih-navitem:active > div { transform: scale(0.92); }
+  .aih-navitem > div { transition: transform .15s ease, background .2s ease; }
+
+  /* keyframes */
+  @keyframes aih-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes aih-rotate { 100% { transform: rotate(360deg); } }
+  @keyframes aih-dash {
+    0% { stroke-dasharray: 1 200; stroke-dashoffset: 0; }
+    50% { stroke-dasharray: 90 200; stroke-dashoffset: -40; }
+    100% { stroke-dasharray: 90 200; stroke-dashoffset: -120; }
+  }
+  @keyframes aih-slidein { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes aih-fadeup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes aih-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes aih-sheetup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes aih-dialogin { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+  .aih-screen { animation: aih-fadeup .22s ease both; }
+  .aih-detail { animation: aih-slidein .26s cubic-bezier(.2,.7,.2,1) both; }
+  .aih-noscroll::-webkit-scrollbar { display: none; }
+  .aih-noscroll { -ms-overflow-style: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="tokens.jsx"></script>
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="android-frame.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="screens.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accent": "#0E9C8A",
+  "appearance": "light",
+  "fontScale": 100,
+  "density": "regular",
+  "demoState": "正常",
+  "detailState": "正常"
+}/*EDITMODE-END*/;
+
+const ACCENT_BY_HEX = { '#0EA5E9': 'sky', '#0E9C8A': 'teal', '#4F5BD5': 'indigo' };
+
+const FONT_STEPS = [
+  { label: '小', value: 90 },
+  { label: '正常', value: 100 },
+  { label: '大', value: 112 },
+  { label: '超大', value: 125 },
+];
+function fontLabelOf(scale) {
+  let best = FONT_STEPS[1];
+  for (const s of FONT_STEPS) if (Math.abs(s.value - scale) < Math.abs(best.value - scale)) best = s;
+  return best.label;
+}
+
+const STATE_MAP = { '正常': 'content', '加载中': 'loading', '昨日回落': 'fallback', '空态': 'empty', '错误': 'error' };
+
+const NAV_ITEMS = [
+  { key: 'daily', label: '日报', icon: 'newspaper' },
+  { key: 'featured', label: '精选', icon: 'auto_awesome' },
+  { key: 'following', label: '关注', icon: 'bookmarks' },
+  { key: 'profile', label: '我的', icon: 'person' },
+];
+
+function useScale(w, h) {
+  const [s, setS] = useState(1);
+  useEffect(() => {
+    const fit = () => {
+      const pad = 48;
+      setS(Math.min((window.innerWidth - pad) / w, (window.innerHeight - pad) / h, 1));
+    };
+    fit(); window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [w, h]);
+  return s;
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const accentKey = ACCENT_BY_HEX[t.accent] || 'sky';
+  const theme = makeTheme(t.appearance === 'dark' ? 'dark' : 'light', accentKey);
+  const mult = (t.fontScale || 100) / 100;
+  const dens = DENSITY[t.density] || DENSITY.regular;
+
+  const [tab, setTab] = useState('daily');
+  const [detail, setDetail] = useState(null);
+  const [saved, setSaved] = useState(() => new Set());
+  const [feedState, setFeedState] = useState('content');
+  const [kbVisible, setKbVisible] = useState(false);
+  const [subs, setSubs] = useState(() => [...DEFAULT_SUBS]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [fontSheet, setFontSheet] = useState(false);
+  const [cacheDialog, setCacheDialog] = useState(false);
+  const [cacheSize, setCacheSize] = useState(24);
+  const [sub, setSub] = useState(null); // 'saved' | 'about'
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  const addSub = (kw) => setSubs((prev) => (prev.includes(kw) ? prev : [...prev, kw]));
+  const removeSub = (kw) => setSubs((prev) => prev.filter((x) => x !== kw));
+
+  // reset keyboard when leaving 精选
+  useEffect(() => { if (tab !== 'featured') setKbVisible(false); }, [tab]);
+
+  // demo-state tweak overrides feed state
+  useEffect(() => { setFeedState(STATE_MAP[t.demoState] || 'content'); }, [t.demoState]);
+
+  const toggleSave = (id) => setSaved((prev) => {
+    const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n;
+  });
+  const open = (a) => setDetail(a);
+  const featured = ARTICLES.find((a) => a.id === FEATURED_ID) || ARTICLES[0];
+
+  const refresh = (done) => { setTimeout(done, 1300); };
+  const retry = () => { setFeedState('loading'); setTimeout(() => setFeedState('content'), 1300); };
+
+  let screen;
+  if (tab === 'daily') screen = <DailyFeed theme={theme} mult={mult} dens={dens}
+    sections={DIGEST_SECTIONS} byId={ARTICLE_BY_ID}
+    saved={saved} onToggleSave={toggleSave} onOpen={open} feedState={feedState}
+    onRetry={retry} onRefresh={refresh} onGoFeed={() => setTab('featured')} onOpenCalendar={() => setShowCalendar(true)} />;
+  else if (tab === 'featured') screen = <Featured theme={theme} mult={mult} dens={dens} articles={ARTICLES}
+    saved={saved} onToggleSave={toggleSave} onOpen={open}
+    categories={CATEGORIES} history={SEARCH_HISTORY} timeFilters={TIME_FILTERS} onKeyboard={setKbVisible} />;
+  else if (tab === 'following') screen = <Following theme={theme} mult={mult} dens={dens} articles={ARTICLES}
+    subs={subs} onRemove={removeSub} onAddOpen={() => setSheetOpen(true)}
+    saved={saved} onToggleSave={toggleSave} onOpen={open} />;
+  else screen = <Profile theme={theme} mult={mult} savedCount={saved.size}
+    appearance={t.appearance} onAppearance={(v) => setTweak('appearance', v)}
+    fontLabel={fontLabelOf(t.fontScale)} onFontTap={() => setFontSheet(true)}
+    cacheSize={cacheSize} onClearCache={() => setCacheDialog(true)}
+    onOpenSaved={() => setSub('saved')} onOpenAbout={() => setSub('about')} />;
+
+  const scale = useScale(412, 892);
+  const navItems = NAV_ITEMS;
+
+  return (
+    <div style={{ transform: `scale(${scale})`, transformOrigin: 'center center' }}>
+      {/* Device bezel */}
+      <div style={{
+        width: 412, height: 892, borderRadius: 44, overflow: 'hidden',
+        background: theme.bg, border: '10px solid #0c0d0f',
+        boxShadow: '0 40px 90px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,255,255,0.04) inset',
+        display: 'flex', flexDirection: 'column', position: 'relative',
+      }}>
+        <div style={{ background: theme.appBar }}>
+          <AndroidStatusBar dark={theme.statusDark} />
+        </div>
+
+        {/* content + bottom nav */}
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          <div key={tab} className="aih-screen" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            {screen}
+          </div>
+          {kbVisible && !detail ? <AndroidKeyboard /> : <NavigationBar items={navItems} active={tab} onChange={setTab} theme={theme} mult={mult} />}
+
+          {/* sub pages (我的收藏 / 关于) */}
+          {sub === 'saved' && (
+            <div className="aih-detail" style={{ position: 'absolute', inset: 0, zIndex: 45, background: theme.bg }}>
+              <SavedList theme={theme} mult={mult} dens={dens} articles={ARTICLES} saved={saved}
+                onToggleSave={toggleSave} onOpen={open} onBack={() => setSub(null)} />
+            </div>
+          )}
+          {sub === 'about' && (
+            <div className="aih-detail" style={{ position: 'absolute', inset: 0, zIndex: 45, background: theme.bg }}>
+              <AboutPage theme={theme} mult={mult} onBack={() => setSub(null)} />
+            </div>
+          )}
+
+          {/* AI 日历 · 日报存档 */}
+          {showCalendar && (
+            <div className="aih-detail" style={{ position: 'absolute', inset: 0, zIndex: 48, background: theme.bg }}>
+              <CalendarArchive theme={theme} mult={mult} dens={dens} archive={ARCHIVE} monthNames={MONTH_CN}
+                total={ARCHIVE_TOTAL} today={TODAY} onBack={() => setShowCalendar(false)}
+                onOpenDigest={() => setShowCalendar(false)} />
+            </div>
+          )}
+
+          {/* article detail (WebView) overlay */}
+          {detail && (
+            <div className="aih-detail" style={{ position: 'absolute', inset: 0, zIndex: 50, background: theme.surface }}>
+              <WebViewDetail theme={theme} mult={mult} article={detail} loadFail={t.detailState === '加载失败'}
+                saved={saved.has(detail.id)} onToggleSave={toggleSave} onBack={() => setDetail(null)} />
+            </div>
+          )}
+
+          {/* add-keyword bottom sheet */}
+          <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} theme={theme}>
+            <AddKeywordSheet theme={theme} mult={mult} recommended={RECOMMENDED_KW} subs={subs}
+              onAdd={addSub} onClose={() => setSheetOpen(false)} />
+          </BottomSheet>
+
+          {/* font-size bottom sheet */}
+          <BottomSheet open={fontSheet} onClose={() => setFontSheet(false)} theme={theme}>
+            <div style={{ color: theme.onSurface, fontSize: 18 * mult, fontWeight: 700, marginBottom: 6 }}>字体大小</div>
+            <div style={{ color: theme.onSurfaceMuted, fontSize: 13 * mult, marginBottom: 18 }}>调整全局阅读字号</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {FONT_STEPS.map((s) => {
+                const on = fontLabelOf(t.fontScale) === s.label;
+                return (
+                  <button key={s.value} onClick={() => setTweak('fontScale', s.value)} className="aih-pressable"
+                    style={{ flex: 1, border: `1px solid ${on ? theme.primary : theme.outline}`, cursor: 'pointer',
+                      background: on ? theme.primaryContainer : 'transparent', borderRadius: 14, padding: '16px 4px',
+                      color: on ? theme.onPrimaryContainer : theme.onSurface, display: 'flex', flexDirection: 'column',
+                      alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontSize: (12 + (s.value - 90) * 0.35) * 1, fontWeight: 700 }}>A</span>
+                    <span style={{ fontSize: 12 * mult }}>{s.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button onClick={() => setFontSheet(false)} className="aih-pressable"
+              style={{ marginTop: 22, width: '100%', border: 'none', cursor: 'pointer', background: theme.primary,
+                color: theme.onPrimary, borderRadius: 100, padding: '14px', fontSize: 15 * mult, fontWeight: 600 }}>完成</button>
+          </BottomSheet>
+
+          {/* clear-cache dialog */}
+          <AlertDialog open={cacheDialog} theme={theme} mult={mult} title="清除缓存"
+            body="将删除已缓存的图片和数据（约 24 MB），不影响收藏和阅读历史。确认清除？"
+            cancelLabel="取消" confirmLabel="清除"
+            onCancel={() => setCacheDialog(false)}
+            onConfirm={() => { setCacheSize(0); setCacheDialog(false); }} />
+        </div>
+
+        <div style={{ background: detail ? theme.bg : theme.navBar }}>
+          <AndroidNavBar dark={theme.statusDark} />
+        </div>
+      </div>
+
+      <TweaksPanel>
+        <TweakSection label="主题" />
+        <TweakColor label="强调色" value={t.accent}
+          options={['#0EA5E9', '#0E9C8A', '#4F5BD5']}
+          onChange={(v) => setTweak('accent', v)} />
+        <TweakRadio label="外观" value={t.appearance}
+          options={[{ value: 'system', label: '跟随系统' }, { value: 'light', label: '浅色' }, { value: 'dark', label: '深色' }]}
+          onChange={(v) => setTweak('appearance', v)} />
+
+        <TweakSection label="阅读" />
+        <TweakSlider label="字号" value={t.fontScale} min={85} max={130} step={5} unit="%"
+          onChange={(v) => setTweak('fontScale', v)} />
+        <TweakRadio label="阅读密度" value={t.density}
+          options={[{ value: 'compact', label: '紧凑' }, { value: 'regular', label: '标准' }, { value: 'comfy', label: '宽松' }]}
+          onChange={(v) => setTweak('density', v)} />
+
+        <TweakSection label="状态演示" />
+        <TweakSelect label="日报页状态" value={t.demoState}
+          options={['正常', '加载中', '昨日回落', '空态', '错误']}
+          onChange={(v) => setTweak('demoState', v)} />
+        <TweakRadio label="详情页加载" value={t.detailState || '正常'}
+          options={[{ value: '正常', label: '正常' }, { value: '加载失败', label: '加载失败' }]}
+          onChange={(v) => setTweak('detailState', v)} />
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('stage')).render(<App />);
+</script>
+</body>
+</html>
