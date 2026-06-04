@@ -13,14 +13,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.aihot.app.core.designsystem.AiHotTheme
-import com.aihot.app.feature.placeholder.PlaceholderScreen
+import com.aihot.app.navigation.AiHotNavHost
 import com.aihot.app.navigation.BottomNavItem
+import com.aihot.app.navigation.TopLevelRoutes
+import com.aihot.app.navigation.navigateToTopLevelRoute
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -38,19 +39,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AiHotMainScreen() {
+    val navController = rememberNavController()
     val tabs = BottomNavItem.entries
-    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-    val selectedTab = tabs[selectedIndex]
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route
+    val selectedRoute = currentRoute?.takeIf { it in TopLevelRoutes }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             NavigationBar {
-                tabs.forEachIndexed { index, item ->
+                tabs.forEach { item ->
                     val label = stringResource(item.labelRes)
                     NavigationBarItem(
-                        selected = selectedIndex == index,
-                        onClick = { selectedIndex = index },
+                        selected = selectedRoute == item.route.route,
+                        onClick = { navController.navigateToTopLevelRoute(item) },
                         icon = {
                             Icon(
                                 imageVector = item.icon,
@@ -63,8 +66,8 @@ private fun AiHotMainScreen() {
             }
         },
     ) { innerPadding ->
-        PlaceholderScreen(
-            title = stringResource(selectedTab.labelRes),
+        AiHotNavHost(
+            navController = navController,
             modifier = Modifier.padding(innerPadding),
         )
     }
