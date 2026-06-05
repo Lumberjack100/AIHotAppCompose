@@ -81,7 +81,50 @@ class RepositoryBehaviorTest {
         result as DailyResult.Success
         assertEquals("2026-06-04", result.date)
         assertEquals(true, result.fallbackToYesterday)
+        assertEquals("模型", result.sections.single().label)
         assertEquals("Yesterday", result.entries.single().title)
+    }
+
+    @Test
+    fun dailyRepositoryReadsCachedTodayBeforeYesterday() = runTest {
+        val dailyDao = FakeDailyDao().apply {
+            replaceDaily(
+                report = DailyEntity(
+                    date = "2026-06-05",
+                    generatedAt = "2026-06-05T08:00:00Z",
+                    windowStart = null,
+                    windowEnd = null,
+                    leadTitle = null,
+                    leadParagraph = null,
+                ),
+                sections = listOf(DailySectionEntity("2026-06-05", sectionIndex = 0, label = "产品")),
+                entries = listOf(
+                    DailyEntryEntity(
+                        date = "2026-06-05",
+                        sectionIndex = 0,
+                        entryIndex = 0,
+                        entryKey = "daily:2026-06-05:a",
+                        title = "Today",
+                        summary = null,
+                        sourceUrl = "https://example.com/today",
+                        sourceName = "Example",
+                    ),
+                ),
+            )
+        }
+        val repository = DailyRepositoryImpl(
+            api = FakeAiHotApi(),
+            dailyDao = dailyDao,
+            cacheCleaner = FakeCacheCleaner(),
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val cached = repository.getCachedDaily(today = LocalDate(2026, 6, 5))
+
+        requireNotNull(cached)
+        assertEquals("2026-06-05", cached.date)
+        assertEquals(false, cached.fallbackToYesterday)
+        assertEquals("产品", cached.sections.single().label)
     }
 
     @Test

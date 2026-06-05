@@ -5,9 +5,12 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -21,8 +24,7 @@ class MainActivityNavigationTest {
     @Test
     fun startsOnDailyAndSwitchesTabs() {
         composeRule.onNode(tab("日报")).assertIsSelected()
-        composeRule.onNodeWithText("日报列表与昨日回落状态将在后续里程碑接入真实数据。")
-            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("打开归档").assertIsDisplayed()
 
         composeRule.onNode(tab("精选")).performClick()
         composeRule.onNode(tab("精选")).assertIsSelected()
@@ -42,25 +44,26 @@ class MainActivityNavigationTest {
 
     @Test
     fun keepsDailyBackStackWhenSwitchingTabs() {
-        composeRule.onNodeWithText("查看详情占位").performClick()
-        composeRule.onNodeWithText("entryKey: daily-preview").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("打开归档").performClick()
+        composeRule.onNodeWithText("日历归档入口已接入，真实月份数据留待后续里程碑。")
+            .assertIsDisplayed()
 
         composeRule.onNode(tab("精选")).performClick()
         composeRule.onNodeWithText("精选列表、搜索与筛选会复用本次新增的卡片和状态组件。")
             .assertIsDisplayed()
 
         composeRule.onNode(tab("日报")).performClick()
-        composeRule.onNodeWithText("entryKey: daily-preview").assertIsDisplayed()
+        composeRule.onNodeWithText("日历归档入口已接入，真实月份数据留待后续里程碑。")
+            .assertIsDisplayed()
     }
 
     @Test
     fun childRoutesAreReachableAndReturnable() {
-        composeRule.onNodeWithText("查看归档").performClick()
+        composeRule.onNodeWithContentDescription("打开归档").performClick()
         composeRule.onNodeWithText("日历归档入口已接入，真实月份数据留待后续里程碑。")
             .assertIsDisplayed()
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        composeRule.onNodeWithText("日报列表与昨日回落状态将在后续里程碑接入真实数据。")
-            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("打开归档").assertIsDisplayed()
 
         composeRule.onNode(tab("我的")).performClick()
         composeRule.onNodeWithText("查看收藏").performClick()
@@ -82,5 +85,9 @@ class MainActivityNavigationTest {
             .assertIsDisplayed()
     }
 
-    private fun tab(label: String): SemanticsMatcher = hasText(label) and hasClickAction()
+    private fun tab(label: String): SemanticsMatcher =
+        hasText(label) and hasClickAction() and SemanticsMatcher("is selectable tab") { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.config.contains(SemanticsProperties.Selected)
+        }
 }

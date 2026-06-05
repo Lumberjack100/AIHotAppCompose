@@ -19,26 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.aihot.app.core.designsystem.AiHotTopAppBar
 
 @Composable
-fun DailyPlaceholderScreen(
-    onOpenDetail: () -> Unit,
-    onOpenArchive: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    RoutePlaceholderScreen(
-        title = "日报",
-        message = "日报列表与昨日回落状态将在后续里程碑接入真实数据。",
-        modifier = modifier,
-    ) {
-        Button(onClick = onOpenDetail) {
-            Text("查看详情占位")
-        }
-        OutlinedButton(onClick = onOpenArchive) {
-            Text("查看归档")
-        }
-    }
-}
-
-@Composable
 fun SelectedPlaceholderScreen(
     onOpenDetail: () -> Unit,
     modifier: Modifier = Modifier,

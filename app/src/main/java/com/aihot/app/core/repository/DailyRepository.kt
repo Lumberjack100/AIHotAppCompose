@@ -11,6 +11,14 @@ import kotlinx.datetime.LocalDate
  */
 interface DailyRepository {
     /**
+     * 读取本地可回显的日报缓存。
+     *
+     * @param today 当前日期，用参数传入便于测试和时区控制。
+     * @return 今日缓存；若今日缺失但昨日存在，则返回带回落标记的昨日缓存；都缺失时返回 `null`。
+     */
+    suspend fun getCachedDaily(today: LocalDate): DailyResult.Success?
+
+    /**
      * 获取日报数据。
      *
      * @param today 当前日期，用参数传入便于测试和时区控制。
@@ -21,6 +29,17 @@ interface DailyRepository {
     /** 清除可重建缓存，保留收藏和 DataStore 偏好。 */
     suspend fun clearCache()
 }
+
+/**
+ * 日报分节领域模型。
+ *
+ * @property label API 返回的分节标题，UI 会按固定产品顺序重新排列已知标题。
+ * @property entries 分节内保序条目。
+ */
+data class DailySection(
+    val label: String,
+    val entries: List<AiHotEntry>,
+)
 
 /**
  * 日报加载结果。
@@ -35,11 +54,13 @@ sealed interface DailyResult {
      * @property date 实际展示的日报日期。
      * @property entries 已归一为 UI 可消费模型的日报条目。
      * @property fallbackToYesterday 是否因当期未生成而回落昨日。
+     * @property sections 保留日报原始分节顺序的条目集合。
      */
     data class Success(
         val date: String,
         val entries: List<AiHotEntry>,
         val fallbackToYesterday: Boolean,
+        val sections: List<DailySection> = listOf(DailySection(label = "日报", entries = entries)),
     ) : DailyResult
 
     /**

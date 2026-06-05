@@ -2,6 +2,7 @@ package com.aihot.app.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -9,9 +10,10 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.aihot.app.feature.daily.DailyScreen
+import com.aihot.app.feature.daily.DailyViewModel
 import com.aihot.app.feature.placeholder.AboutPlaceholderScreen
 import com.aihot.app.feature.placeholder.ArchivePlaceholderScreen
-import com.aihot.app.feature.placeholder.DailyPlaceholderScreen
 import com.aihot.app.feature.placeholder.DetailPlaceholderScreen
 import com.aihot.app.feature.placeholder.FavoritesPlaceholderScreen
 import com.aihot.app.feature.placeholder.FollowPlaceholderScreen
@@ -36,8 +38,10 @@ fun AiHotNavHost(
         modifier = modifier,
     ) {
         composable(DailyRoute.route) {
-            DailyPlaceholderScreen(
-                onOpenDetail = { navController.navigate(DetailRoute.createRoute("daily-preview")) },
+            val viewModel: DailyViewModel = hiltViewModel()
+            DailyScreen(
+                viewModel = viewModel,
+                onOpenDetail = { entryKey -> navController.navigate(DetailRoute.createRoute(entryKey)) },
                 onOpenArchive = { navController.navigate(ArchiveRoute.route) },
             )
         }
