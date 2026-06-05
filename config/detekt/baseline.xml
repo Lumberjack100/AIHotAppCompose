@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>UndocumentedPublicClass:AiHotApp.kt$AiHotApp : Application</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$AboutRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$ArchiveRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$DailyRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$DetailRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$FavoritesRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$FollowRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$MineRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotRoute.kt$SelectedRoute : AiHotRoute</ID>
+    <ID>UndocumentedPublicClass:AiHotStateView.kt$AiHotViewState$Empty : AiHotViewState</ID>
+    <ID>UndocumentedPublicClass:AiHotStateView.kt$AiHotViewState$Error : AiHotViewState</ID>
+    <ID>UndocumentedPublicClass:AiHotStateView.kt$AiHotViewState$Loading : AiHotViewState</ID>
+    <ID>UndocumentedPublicClass:BottomNavItem.kt$BottomNavItem</ID>
+    <ID>UndocumentedPublicClass:MainActivity.kt$MainActivity : ComponentActivity</ID>
+    <ID>UndocumentedPublicFunction:AiHotNavHost.kt$fun NavController.navigateToTopLevelRoute(item: BottomNavItem)</ID>
+    <ID>UndocumentedPublicFunction:AiHotRoute.kt$DetailRoute$fun createRoute(entryKey: String): String</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun AboutPlaceholderScreen( onNavigateBack: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun ArchivePlaceholderScreen( onNavigateBack: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun DailyPlaceholderScreen( onOpenDetail: () -&gt; Unit, onOpenArchive: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun DetailPlaceholderScreen( entryKey: String, onNavigateBack: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun FavoritesPlaceholderScreen( onNavigateBack: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun FollowPlaceholderScreen( modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun MinePlaceholderScreen( onOpenFavorites: () -&gt; Unit, onOpenAbout: () -&gt; Unit, onOpenArchive: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>UndocumentedPublicFunction:PlaceholderScreen.kt$@Composable fun SelectedPlaceholderScreen( onOpenDetail: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,46 @@
+# detekt 机检配置：当前只承担「公开 API 缺 KDoc」这一道关卡，兜底 AGENTS.md §2.1 的注释要求。
+#
+# 与 app/build.gradle.kts 里的 buildUponDefaultConfig=true 叠加使用：这里把除 comments 外的
+# 规则集**全部关掉**，只保留两条「缺 KDoc」规则。这样做是有意为之——detekt 默认还会跑
+# style / complexity / naming 等大量规则，直接开启会在存量代码上刷出成百上千条无关告警，
+# 淹没真正想守的注释关卡。等团队需要时再逐个规则集按需打开。
+
+build:
+  # 任何被启用的违规都让构建失败；存量缺注释代码通过 baseline.xml 豁免。
+  maxIssues: 0
+
+comments:
+  active: true
+  UndocumentedPublicClass:
+    active: true
+    # 测试代码与 androidTest 不要求 KDoc。
+    excludes: ['**/test/**', '**/androidTest/**']
+    searchInNestedClass: true
+    searchInInnerClass: true
+    searchInInnerObject: true
+    searchInInnerInterface: true
+  UndocumentedPublicFunction:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  UndocumentedPublicProperty:
+    # 故意关闭：开启会强制每个 data class（DTO / Entity）字段都写 KDoc，
+    # 与 AGENTS.md「不写废话注释」冲突。字段含义统一靠类级 KDoc 说明。
+    active: false
+
+# 以下规则集与本关卡无关，先整体关闭，保持「只守注释」的单一职责。
+complexity:
+  active: false
+coroutines:
+  active: false
+empty-blocks:
+  active: false
+exceptions:
+  active: false
+naming:
+  active: false
+performance:
+  active: false
+potential-bugs:
+  active: false
+style:
+  active: false

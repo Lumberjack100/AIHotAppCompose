@@ -1,10 +1,5 @@
 # AGENTS.md
 
-本文件是 AI HOT Android 客户端的工程协作指南。
-约定：标题/类型用英文，正文用简体中文。
-
----
-
 ## 1. 项目概述
 
 AI HOT 是一个**匿名只读、内容浏览为主、本地个性化为辅**的中文 AI 资讯 Android 客户端，
@@ -30,13 +25,16 @@ AI HOT 是一个**匿名只读、内容浏览为主、本地个性化为辅**的
 
 注释的目标读者是**刚接触本项目的初级 Android 工程师**。判断标准：新人不读实现也能明白"这段在做什么、为什么这么做"。
 
+- **注释一律用简体中文。** 本项目文档、提交信息、既有代码注释全是中文，新增注释（含 KDoc 与行内注释）也必须用简体中文，与周边保持一致；不要默认写英文。技术术语和代码标识符保留原文。
 - **解释「为什么」，而不只是「做什么」。** 本项目有不少非直觉的 API 约束，凡涉及这些约束的代码**必须**用注释说明原因，否则后人很容易"优化"掉它们：
   - 为什么请求要带浏览器 User-Agent（不带会被服务端 403）。
   - 为什么 `items` 翻页要**串行**且间隔 ~200ms（避免触发限流）。
   - 为什么 `/daily` 返回 404 时要回落到昨日日报（早晨日报可能尚未生成）。
   - 为什么 304 响应**不解析 body**（内容未变，直接复用本地缓存）。
-- **公开 API 与 Composable 写 KDoc**：说明用途、参数含义、调用约束、可能的状态。
+  - 不止上面这几条：凡是"换个写法看起来更简单、但其实有意为之"的本地逻辑（如某查询参数在默认场景下被有意省略），都要写清缘由，否则下一个人会当成冗余删掉。
+- **公开 API 都要写 KDoc。** `public` 的 class / interface / object / 函数 / 属性都要有 KDoc，说明用途、调用约束与可能的状态；带参数的写全每个 `@param`、有非自明返回值的写 `@property`/`@return`。这条由 detekt 机检兜底（缺 KDoc 直接构建失败，见 §4），但机检只保证"有"，写得清不清楚仍靠人把关。数据类（DTO/Entity）的字段若含义自明可不逐个写，但类级 KDoc 必须说明整体约束。
 - **复杂状态机/缓存策略**：在函数头部用几行注释画出状态流转或缓存命中逻辑。
+- **动笔前先读 2~3 个相邻文件**，对齐它们的注释风格、密度与语言，再开始写——周边代码是比本规范更强的风格信号。
 - 不写废话注释（如 `// 自增 i`）；注释要随代码同步更新，过期注释比没有更糟。
 
 ### 2.2 代码整洁
@@ -102,12 +100,19 @@ app/src/main/java/com/aihot/app
 
 # 仪器化 / UI 测试（需连接设备或模拟器）
 ./gradlew :app:connectedDebugAndroidTest
+
+# 静态检查：公开 API 缺 KDoc 的注释关卡（已接入 check，CI 会自动跑）
+./gradlew :app:detekt
+
+# 存量代码补完 KDoc 后，重生成 baseline 收缩豁免名单
+./gradlew :app:detektBaseline
 ```
 
 约定：
 
 - 依赖版本集中在 `gradle/libs.versions.toml`（Version Catalog）+ Compose BOM 管理；Room 用 **KSP**（不用 KAPT）。
 - base URL 固定为 `https://aihot.virxact.com`；Ktor `Logging` **仅在 Debug 包开启**，避免生产泄露请求内容。
+- **注释关卡（detekt）**：配置见 `config/detekt/detekt.yml`，当前只开「公开 API 缺 KDoc」相关规则，兜底 §2.1 的注释要求；存量未注释代码先经 `config/detekt/baseline.xml` 豁免，新增的缺 KDoc 公开类/函数会让构建失败。
 
 **OpenSpec 变更工作流**：本项目用 OpenSpec 管理需求变更（`openspec/` 目录）。
 新增/调整功能前，优先走 `opsx:propose` → `opsx:apply` → `opsx:archive` 流程，让变更有据可查。
