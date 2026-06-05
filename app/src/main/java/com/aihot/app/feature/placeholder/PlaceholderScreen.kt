@@ -19,22 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.aihot.app.core.designsystem.AiHotTopAppBar
 
 @Composable
-fun SelectedPlaceholderScreen(
-    onOpenDetail: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    RoutePlaceholderScreen(
-        title = "精选",
-        message = "精选列表、搜索与筛选会复用本次新增的卡片和状态组件。",
-        modifier = modifier,
-    ) {
-        Button(onClick = onOpenDetail) {
-            Text("查看精选详情")
-        }
-    }
-}
-
-@Composable
 fun FollowPlaceholderScreen(
     modifier: Modifier = Modifier,
 ) {

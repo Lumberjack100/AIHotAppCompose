@@ -1,7 +1,9 @@
 package com.aihot.app.core.repository
 
+import androidx.paging.PagingData
 import com.aihot.app.core.model.AiHotEntry
 import com.aihot.app.core.network.ItemQuery
+import kotlinx.coroutines.flow.Flow
 
 /**
  * 精选流 Repository。
@@ -17,6 +19,18 @@ interface SelectedRepository {
      * @return 条目、游标和是否来自缓存。
      */
     suspend fun loadPage(query: ItemQuery = ItemQuery()): SelectedPage
+
+    /**
+     * 以 Room-backed Pager 读取精选分页流。
+     *
+     * RemoteMediator 会在 [loadPage] 之上串行编排 `REFRESH` 与 `APPEND`：首页使用
+     * `cursor=null`，翻页使用上一页 `nextCursor`，当 `nextCursor=null`（服务端
+     * `hasNext=false`）时停止继续请求。UI 只消费 [AiHotEntry]，不直接拼接网络页或访问 DAO。
+     *
+     * @param query `/items` 查询维度，`cursor` 由分页编排层控制。
+     * @return 可供 Paging Compose 消费的领域分页数据流。
+     */
+    fun pagedEntries(query: ItemQuery): Flow<PagingData<AiHotEntry>>
 
     /** 清除可重建缓存，保留收藏和 DataStore 偏好。 */
     suspend fun clearCache()

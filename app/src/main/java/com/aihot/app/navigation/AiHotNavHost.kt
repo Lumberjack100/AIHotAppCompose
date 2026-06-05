@@ -12,13 +12,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.aihot.app.feature.daily.DailyScreen
 import com.aihot.app.feature.daily.DailyViewModel
+import com.aihot.app.feature.selected.SelectedScreen
+import com.aihot.app.feature.selected.SelectedViewModel
 import com.aihot.app.feature.placeholder.AboutPlaceholderScreen
 import com.aihot.app.feature.placeholder.ArchivePlaceholderScreen
 import com.aihot.app.feature.placeholder.DetailPlaceholderScreen
 import com.aihot.app.feature.placeholder.FavoritesPlaceholderScreen
 import com.aihot.app.feature.placeholder.FollowPlaceholderScreen
 import com.aihot.app.feature.placeholder.MinePlaceholderScreen
-import com.aihot.app.feature.placeholder.SelectedPlaceholderScreen
 
 /**
  * 应用主导航图。
@@ -46,8 +47,10 @@ fun AiHotNavHost(
             )
         }
         composable(SelectedRoute.route) {
-            SelectedPlaceholderScreen(
-                onOpenDetail = { navController.navigate(DetailRoute.createRoute("selected-preview")) },
+            val viewModel: SelectedViewModel = hiltViewModel()
+            SelectedScreen(
+                viewModel = viewModel,
+                onOpenDetail = { entryKey -> navController.navigate(DetailRoute.createRoute(entryKey)) },
             )
         }
         composable(FollowRoute.route) {

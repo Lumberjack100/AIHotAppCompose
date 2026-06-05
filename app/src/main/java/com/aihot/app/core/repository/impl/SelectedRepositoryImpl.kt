@@ -1,8 +1,14 @@
 package com.aihot.app.core.repository.impl
 
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import com.aihot.app.core.database.dao.CacheMetaDao
 import com.aihot.app.core.database.dao.FeedItemDao
 import com.aihot.app.core.database.entity.CacheMetaEntity
+import com.aihot.app.core.model.AiHotEntry
 import com.aihot.app.core.network.AiHotApi
 import com.aihot.app.core.network.ItemListResponse
 import com.aihot.app.core.network.ItemQuery
@@ -15,6 +21,8 @@ import com.aihot.app.core.repository.mapper.toFeedItemEntity
 import com.aihot.app.core.repository.mapper.toQueryKey
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -105,6 +113,27 @@ class SelectedRepositoryImpl(
                 }
             }
         }
+
+    @OptIn(ExperimentalPagingApi::class)
+    override fun pagedEntries(query: ItemQuery): Flow<PagingData<AiHotEntry>> {
+        val normalizedQuery = query.copy(cursor = null)
+        val queryKey = normalizedQuery.toQueryKey()
+        return Pager(
+            config = PagingConfig(
+                pageSize = normalizedQuery.take,
+                initialLoadSize = normalizedQuery.take,
+                prefetchDistance = normalizedQuery.take / 2,
+            ),
+            remoteMediator = SelectedRemoteMediator(
+                query = normalizedQuery,
+                cacheMetaDao = cacheMetaDao,
+                loadPage = ::loadPage,
+            ),
+            pagingSourceFactory = { feedItemDao.pagingSource(queryKey) },
+        ).flow.map { pagingData ->
+            pagingData.map { entity -> entity.toAiHotEntry() }
+        }
+    }
 
     override suspend fun clearCache() {
         withContext(ioDispatcher) {

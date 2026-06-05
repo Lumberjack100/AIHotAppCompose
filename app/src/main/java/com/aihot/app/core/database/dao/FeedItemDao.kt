@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.paging.PagingSource
 import com.aihot.app.core.database.entity.FeedItemEntity
 
 /**
@@ -45,6 +46,18 @@ abstract class FeedItemDao {
      */
     @Query("SELECT * FROM feed_items WHERE queryKey = :queryKey ORDER BY sortIndex ASC")
     abstract suspend fun readItems(queryKey: String): List<FeedItemEntity>
+
+    /**
+     * 为 Paging 3 提供某个查询桶的本地数据源。
+     *
+     * Room 会在缓存表变更后自动让 [PagingSource] 失效并重新读取；这样列表先消费本地缓存，
+     * 再由 RemoteMediator 串行补网络页，不需要 UI 自己拼接多页结果。
+     *
+     * @param queryKey 查询组合派生的缓存桶 key。
+     * @return 按 `sortIndex` 升序读取的 Room PagingSource。
+     */
+    @Query("SELECT * FROM feed_items WHERE queryKey = :queryKey ORDER BY sortIndex ASC")
+    abstract fun pagingSource(queryKey: String): PagingSource<Int, FeedItemEntity>
 
     /** 删除全部精选缓存。 */
     @Query("DELETE FROM feed_items")

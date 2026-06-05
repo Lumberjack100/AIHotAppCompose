@@ -1,5 +1,7 @@
 package com.aihot.app.core.repository
 
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import com.aihot.app.core.database.dao.CacheMetaDao
 import com.aihot.app.core.database.dao.DailyDao
 import com.aihot.app.core.database.dao.FavoriteDao
@@ -324,6 +326,20 @@ class RepositoryBehaviorTest {
 
         override suspend fun readItems(queryKey: String): List<FeedItemEntity> =
             items.filter { it.queryKey == queryKey }.sortedBy { it.sortIndex }
+
+        override fun pagingSource(queryKey: String): PagingSource<Int, FeedItemEntity> =
+            object : PagingSource<Int, FeedItemEntity>() {
+                override fun getRefreshKey(state: PagingState<Int, FeedItemEntity>): Int? = null
+
+                override suspend fun load(
+                    params: PagingSource.LoadParams<Int>,
+                ): PagingSource.LoadResult<Int, FeedItemEntity> =
+                    PagingSource.LoadResult.Page(
+                        data = items.filter { it.queryKey == queryKey }.sortedBy { it.sortIndex },
+                        prevKey = null,
+                        nextKey = null,
+                    )
+            }
 
         override suspend fun deleteAll() {
             items.clear()
